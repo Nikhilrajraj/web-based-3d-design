@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>3D Interior Configurator</title>
+    <style>
+      /* 1. RESET & FULL SCREEN SETUP */
+      body { 
+        margin: 0; 
+        padding: 0; 
+        overflow: hidden; /* No scrollbars */
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      }
+
+      /* 2. THE 3D CANVAS (BACKGROUND) */
+      #canvas-container { 
+        position: absolute; 
+        top: 0; 
+        left: 0; 
+        width: 100vw; 
+        height: 100vh; 
+        z-index: 0; /* Behind everything */
+        background: #f0f0f0;
+      }
+
+      /* 3. THE UI SIDEBAR (FLOATING LEFT) */
+      #ui-controls {
+        position: absolute; 
+        top: 20px; 
+        left: 20px; 
+        width: 260px; /* Fixed width sidebar */
+        z-index: 10; /* On top of 3D */
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+        max-height: 95vh;
+        overflow-y: auto; /* Scroll if buttons don't fit */
+      }
+
+      /* 4. PANEL STYLING (Shared by Sidebar & Inspector) */
+      .panel {
+        background: rgba(255, 255, 255, 0.95); /* Slightly transparent white */
+        padding: 15px; 
+        border-radius: 12px; 
+        box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+        backdrop-filter: blur(8px); /* Blur effect behind panel */
+      }
+
+      h3 { margin-top: 0; margin-bottom: 10px; font-size: 16px; color: #333; }
+      hr { border: 0; height: 1px; background: #eee; margin: 10px 0; }
+      p.instruction { font-size: 12px; color: #666; margin-bottom: 0; }
+
+      /* 5. BUTTON STYLING */
+      button {
+        display: block; 
+        width: 100%; 
+        margin-bottom: 8px; 
+        padding: 10px;
+        cursor: pointer; 
+        border: 1px solid #ddd; 
+        background: white; 
+        border-radius: 6px;
+        font-size: 14px;
+        transition: all 0.2s;
+        text-align: left;
+      }
+
+      button:hover { 
+        background: #f5f5f5; 
+        transform: translateY(-1px);
+        box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+      }
+
+      button:active {
+        transform: translateY(0);
+      }
+
+      /* Special Colors for Tools */
+      .btn-move { background: #e3f2fd; border-color: #bbdefb; }
+      .btn-rotate { background: #fff3e0; border-color: #ffe0b2; }
+      .btn-scale { background: #e8f5e9; border-color: #c8e6c9; }
+      .btn-setup { background: #fff8e1; border-color: #ffecb3; font-weight: bold; }
+
+      /* 6. BOTTOM INSPECTOR PANEL */
+      #inspector {
+        position: absolute;
+        bottom: 20px;
+        left: 50%;
+        transform: translateX(-50%); /* Center horizontally */
+        z-index: 10;
+        display: flex;
+        gap: 20px;
+        /* Reusing Panel Styles manually since it's an ID */
+        background: rgba(255, 255, 255, 0.95);
+        padding: 15px 25px;
+        border-radius: 12px;
+        box-shadow: 0 8px 32px rgba(0,0,0,0.15);
+        backdrop-filter: blur(8px);
+      }
+
+      .group {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        border-right: 1px solid #eee;
+        padding-right: 20px;
+      }
+      .group:last-child { border-right: none; padding-right: 0; }
+
+      .group label {
+        font-weight: 600;
+        font-size: 13px;
+        color: #444;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+      }
+
+      #inspector input {
+        width: 60px;
+        padding: 6px;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+        font-size: 13px;
+        text-align: center;
+        background: #fafafa;
+      }
+      #inspector input:focus {
+        outline: none;
+        border-color: #2196f3;
+        background: #fff;
+      }
+
+      /* 7. DELETE BUTTON STYLING (NEW) */
+      #delete-container {
+        position: absolute; 
+        bottom: 20px; 
+        right: 20px; 
+        z-index: 10;
+      }
+
+      #btn-delete-object {
+        background-color: #ffebee;
+        border: 2px solid #ffcdd2;
+        color: #d32f2f;
+        font-weight: bold;
+        padding: 15px 25px;
+        border-radius: 50px; /* Round Pill Shape */
+        box-shadow: 0 4px 10px rgba(211, 47, 47, 0.2);
+        font-size: 16px;
+        text-align: center;
+        transition: transform 0.2s, background 0.2s;
+        display: flex; 
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        cursor: pointer;
+      }
+
+      #btn-delete-object:hover {
+        background-color: #ffcdd2;
+        transform: scale(1.05);
+      }
+
+      #btn-delete-object:active {
+        transform: scale(0.95);
+      }
+
+    </style>
+  </head>
+  <body>
+    
+    <div id="ui-controls">
+      
+      <div class="panel">
+        <h3>🏠 Scene Setup</h3>
+        <button onclick="window.loadSetup()" class="btn-setup">✨ Load Complete Setup</button>
+      </div>
+
+      <div class="panel">
+        <h3>🛏️ Furniture Library</h3>
+        
+        <p style="font-size:12px; font-weight:bold; color:#888; margin-bottom:5px;">BEDS</p>
+        <button onclick="window.spawnFurniture('bed_01.glb')">Bed Model 01</button>
+        <button onclick="window.spawnFurniture('bed_02.glb')">Bed Model 02</button>
+        <button onclick="window.spawnFurniture('bed_03.glb')">Bed Model 03</button>
+        
+        <hr/>
+        
+        <p style="font-size:12px; font-weight:bold; color:#888; margin-bottom:5px;">CABINETS</p>
+        <button onclick="window.spawnFurniture('cabinet_01.glb')">Cabinet Model 01</button>
+        <button onclick="window.spawnFurniture('cabinet_02.glb')">Cabinet Model 02</button>
+        <button onclick="window.spawnFurniture('cabinet_03.glb')">Cabinet Model 03</button>
+      </div>
+      
+      <div class="panel">
+        <h3>🛠️ Tools</h3>
+        <button onclick="window.setMode('translate')" class="btn-move">↔️ Move</button>
+        <button onclick="window.setMode('rotate')" class="btn-rotate">🔄 Rotate</button>
+        <button onclick="window.setMode('scale')" class="btn-scale">📐 Scale</button>
+        <hr/>
+        <h3>💾 Actions</h3>
+        <button onclick="document.getElementById('save-btn').click()">💾 Save Scene</button>
+        <button onclick="document.getElementById('restore-btn').click()">🔄 Restore Scene</button>
+        <button onclick="document.getElementById('clear-btn').click()" style="color:red; border-color:#ffcdd2; background:#ffebee;">🗑️ Clear All</button>
+      </div>
+    </div>
+
+    <div id="inspector">
+      <div class="group">
+        <label>Position</label>
+        <input type="number" id="p-x" placeholder="X" step="0.1">
+        <input type="number" id="p-y" placeholder="Y" step="0.1">
+        <input type="number" id="p-z" placeholder="Z" step="0.1">
+      </div>
+
+      <div class="group">
+        <label>Rotate</label>
+        <input type="number" id="r-x" placeholder="X" step="1">
+        <input type="number" id="r-y" placeholder="Y" step="1">
+        <input type="number" id="r-z" placeholder="Z" step="1">
+      </div>
+
+      <div class="group">
+        <label>Scale</label>
+        <input type="number" id="s-x" placeholder="X" step="0.1">
+        <input type="number" id="s-y" placeholder="Y" step="0.1">
+        <input type="number" id="s-z" placeholder="Z" step="0.1">
+      </div>
+    </div>
+
+    <div id="delete-container">
+      <button id="btn-delete-object">🗑️ Delete Selected</button>
+    </div>
+
+    <div id="canvas-container"></div>
+    
+    <div style="display:none;">
+      <button id="save-btn"></button>
+      <button id="restore-btn"></button>
+      <button id="clear-btn"></button>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

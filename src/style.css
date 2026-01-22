@@ -1,0 +1,87 @@
+/* --- GLOBAL SETTINGS --- */
+body { 
+  margin: 0; 
+  overflow: hidden; 
+  font-family: sans-serif; 
+}
+
+#canvas-container { 
+  width: 100vw; 
+  height: 100vh; 
+}
+
+/* --- TOP LEFT CONTROLS (Library) --- */
+#ui-controls {
+  position: absolute; 
+  top: 10px; 
+  left: 10px; 
+  z-index: 100;
+  display: flex; 
+  gap: 10px;
+}
+
+.panel {
+  background: rgba(255, 255, 255, 0.9);
+  padding: 15px; 
+  border-radius: 8px; 
+  box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+}
+
+button {
+  display: block; 
+  width: 100%; 
+  margin-bottom: 5px; 
+  padding: 8px;
+  cursor: pointer; 
+  border: 1px solid #ccc; 
+  background: white; 
+  border-radius: 4px;
+}
+
+button:hover { 
+  background: #f0f0f0; 
+}
+
+.instruction { 
+  font-size: 0.8rem; 
+  color: #666; 
+  margin-top: 10px; 
+}
+
+/* --- NEW: INSPECTOR PANEL (Bottom Center) --- */
+#inspector {
+  position: absolute;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%); /* Centers it horizontally */
+  background: rgba(255, 255, 255, 0.9);
+  padding: 10px 20px;
+  border-radius: 8px;
+  box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+  display: flex;
+  gap: 20px;
+  font-family: sans-serif;
+  z-index: 10; /* Ensures it sits on top of the 3D canvas */
+}
+
+.group {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.group label {
+  font-weight: bold;
+  font-size: 12px;
+  margin-right: 5px;
+  color: #333;
+}
+
+#inspector input {
+  width: 50px;
+  padding: 4px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  font-size: 12px;
+  text-align: center;
+}
